@@ -3,7 +3,7 @@
 这个仓库演示一种清晰的职责拆分：
 
 - Refine 负责资源定义、数据 provider、分页、筛选、排序和 URL 同步。
-- shadcn 风格组件直接放在仓库里，负责界面视觉、交互和后续定制空间。
+- 官方 shadcn CLI 生成的组件直接放在仓库里，负责界面视觉、交互和后续定制空间。
 
 ## 运行
 
@@ -17,6 +17,24 @@ npm run dev
 ```bash
 npm run build
 ```
+
+## shadcn 组件来源
+
+当前这些文件已经由官方 CLI 生成并接入：
+
+- `src/components/ui/button.tsx`
+- `src/components/ui/input.tsx`
+- `src/components/ui/table.tsx`
+- `src/components/ui/card.tsx`
+- `src/components/ui/badge.tsx`
+
+后续继续添加组件可以直接使用：
+
+```bash
+npx shadcn@latest add <component-name>
+```
+
+这个仓库额外兼容了 shadcn CLI 产出的 `src/*` 导入路径，所以无需再手改生成文件。
 
 ## 项目结构
 

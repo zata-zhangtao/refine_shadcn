@@ -4,6 +4,7 @@ import {
   type LogicalFilter,
   useTable,
 } from "@refinedev/core";
+import type { VariantProps } from "class-variance-authority";
 import { ArrowUpDown, ChevronLeft, ChevronRight, Search, ShieldBan } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { ChatHistoryRecord, ChatStatus, Sentiment } from "@/data/chat-history";
+import type { badgeVariants } from "@/components/ui/badge";
 
 const statusTabs: Array<{ label: string; value: "all" | ChatStatus }> = [
   { label: "全部", value: "all" },
@@ -67,28 +69,52 @@ function buildFilters(searchValue: string, statusValue: "all" | ChatStatus) {
   return nextFilters;
 }
 
-function getStatusVariant(status: ChatStatus) {
+type BadgeVariant = VariantProps<typeof badgeVariants>["variant"];
+
+function getStatusBadgeProps(
+  status: ChatStatus,
+): { variant: BadgeVariant; className?: string } {
   if (status === "active") {
-    return "warning";
+    return {
+      variant: "secondary",
+      className: "bg-amber-50 text-amber-800 ring-1 ring-amber-200 border-amber-200",
+    };
   }
 
   if (status === "escalated") {
-    return "danger";
+    return {
+      variant: "destructive",
+      className: "bg-rose-50 text-rose-700 ring-1 ring-rose-200 border-rose-200",
+    };
   }
 
-  return "success";
+  return {
+    variant: "outline",
+    className: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 border-emerald-200",
+  };
 }
 
-function getSentimentVariant(sentiment: Sentiment) {
+function getSentimentBadgeProps(
+  sentiment: Sentiment,
+): { variant: BadgeVariant; className?: string } {
   if (sentiment === "negative") {
-    return "danger";
+    return {
+      variant: "destructive",
+      className: "bg-rose-50 text-rose-700 ring-1 ring-rose-200 border-rose-200",
+    };
   }
 
   if (sentiment === "positive") {
-    return "success";
+    return {
+      variant: "outline",
+      className: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 border-emerald-200",
+    };
   }
 
-  return "outline";
+  return {
+    variant: "outline",
+    className: "bg-slate-100 text-slate-700 ring-1 ring-slate-200 border-slate-200",
+  };
 }
 
 export function ChatHistoryListPage() {
@@ -284,10 +310,12 @@ export function ChatHistoryListPage() {
                   </TableCell>
                   <TableCell>{record.channel}</TableCell>
                   <TableCell>
-                    <Badge variant={getSentimentVariant(record.sentiment)}>{record.sentiment}</Badge>
+                    <Badge {...getSentimentBadgeProps(record.sentiment)}>
+                      {record.sentiment}
+                    </Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={getStatusVariant(record.status)}>{record.status}</Badge>
+                    <Badge {...getStatusBadgeProps(record.status)}>{record.status}</Badge>
                   </TableCell>
                   <TableCell>
                     <div>{record.owner}</div>

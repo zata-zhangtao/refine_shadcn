@@ -1,222 +1,291 @@
-# PRD: Refine + shadcn/ui Example Admin Scaffold
+# PRD: Refine Dual Admin Showcase
 
 ## 1. Introduction & Goals
 
-This task delivers a greenfield example admin project that demonstrates a clean 2026-style separation:
+This task now delivers a dual-suite admin showcase in a single repository:
 
-- Refine owns resource definition, table state, filtering, sorting, pagination, and route-aware state sync.
-- Official shadcn CLI generated UI components live in the repository and own layout, visual hierarchy, and interaction polish.
-- The sample stays intentionally small by focusing on one concrete resource: `chat-history`.
+- A premium `Refine + shadcn/ui` admin surface with local-source UI ownership.
+- A dense `Refine + Ant Design` admin surface using official `@refinedev/antd` integration.
+- One shared mock business domain so both suites operate against the same backend contract.
+
+The result is no longer a small scaffold. It is a runnable comparison project that demonstrates how Refine can stay responsible for resources, provider wiring, filters, pagination, and ACL while the UI stack changes completely.
 
 ### Measurable Objectives
 
-- Provide a runnable Vite + React + TypeScript project.
-- Demonstrate one dashboard route and one Refine resource list route.
-- Keep UI primitives local under `src/components/ui/`.
-- Verify the scaffold with a successful production build.
+- Provide one runnable Vite + React + TypeScript project with two admin suites.
+- Keep shared business logic under a common domain module instead of duplicating providers.
+- Deliver multiple real pages per suite, not a one-page demo.
+- Verify the final implementation with a successful production build.
 
 ## 2. Implementation Guide
 
-### Core Logic
+### Core Architecture
 
-The application boots from `src/app.tsx`, where `Refine` is connected to:
+The application boots from `src/app.tsx` and lazy-loads three route branches:
 
-- `@tanstack/react-query` for query orchestration.
-- `@refinedev/react-router` for route integration.
-- `src/providers/data-provider.ts` for resource CRUD/list behavior.
-- `src/providers/access-control.ts` for a minimal ACL example.
+- `/` -> landing page
+- `/shadcn/*` -> shadcn admin suite
+- `/antd/*` -> Ant Design admin suite
 
-The `chat-history` page uses `useTable` so that filter, sort, page size, and page state are driven by Refine instead of ad hoc local state.
+Each suite mounts its own `Refine` instance, but both are wired to the same patterns:
 
-### Database/State Changes
+- `createAdminResources(prefix)` for resource definitions
+- `createAdminDataProvider()` for the in-memory mock backend
+- `createAdminAccessControlProvider()` for policy rules
 
-No external database or server schema is introduced. The sample uses an in-memory structured dataset:
+### Shared Business Domain
 
-- `ChatHistoryRecord` type in `src/data/chat-history.ts`
-- Seed array `chatHistorySeed`
-- In-memory store inside `src/providers/data-provider.ts`
+The central domain lives in `src/domain/admin/` and models a realistic operations middle-office:
+
+- `conversations`
+- `customers`
+- `knowledge`
+- `automations`
+- `team`
+
+It also provides:
+
+- dashboard metrics and derived summaries
+- formatting helpers
+- ACL rules
+- seed datasets
+
+### UI Strategy
+
+#### shadcn suite
+
+The shadcn suite uses official CLI-generated components under `src/components/ui/` and assembles them into a more product-led workspace:
+
+- custom shell
+- expressive dashboard
+- filtered tables
+- detail dialogs
+- settings workspace
+
+#### Ant Design suite
+
+The Ant Design suite uses `antd` and `@refinedev/antd` for a more conventional enterprise operations feel:
+
+- left-nav enterprise shell
+- high-density tables
+- drawer-based detail inspection
+- form-driven settings
+- shared Refine table state via `useTable`
 
 ### Affected Files
 
-- `package.json`
-- `vite.config.ts`
-- `tsconfig.json`
-- `tsconfig.app.json`
-- `tsconfig.node.json`
-- `index.html`
-- `components.json`
-- `src/app.tsx`
-- `src/resources.ts`
-- `src/index.css`
-- `src/data/chat-history.ts`
-- `src/providers/data-provider.ts`
-- `src/providers/access-control.ts`
-- `src/components/layout/app-shell.tsx`
-- `src/components/ui/*.tsx`
-- `components.json`
-- `tsconfig.app.json`
-- `vite.config.ts`
-- `src/pages/dashboard/*`
-- `src/pages/chat-history/*`
 - `README.md`
+- `vite.config.ts`
+- `src/app.tsx`
+- `src/main.tsx`
+- `src/pages/home/landing-page.tsx`
+- `src/domain/admin/types.ts`
+- `src/domain/admin/data.ts`
+- `src/domain/admin/provider.ts`
+- `src/domain/admin/access-control.ts`
+- `src/domain/admin/resources.ts`
+- `src/domain/admin/metrics.ts`
+- `src/domain/admin/formatters.ts`
+- `src/shadcn-admin/app.tsx`
+- `src/shadcn-admin/layout/shadcn-shell.tsx`
+- `src/shadcn-admin/components/*`
+- `src/shadcn-admin/pages/*`
+- `src/antd-admin/app.tsx`
+- `src/antd-admin/layout/antd-shell.tsx`
+- `src/antd-admin/components/status-tags.tsx`
+- `src/antd-admin/lib/filters.ts`
+- `src/antd-admin/pages/*`
+- `src/components/ui/*.tsx`
 
 ### 2.1 Change Matrix
 
-| Change Target | Current State | Target State | How to Modify | Affected Files |
+| Change Target | Previous State | Delivered State | How It Was Implemented | Affected Files |
 |---|---|---|---|---|
-| Project bootstrap | Empty repository | Runnable frontend scaffold | Add Vite, TypeScript, index entry, and build scripts | `package.json`, `vite.config.ts`, `tsconfig*.json`, `index.html` |
-| Resource definition | No resource model | `dashboard` and `chat-history` resources | Register Refine resources and route bindings | `src/app.tsx`, `src/resources.ts` |
-| Data layer | No backend integration | Local mock provider with filtering, sorting, pagination | Implement a focused `DataProvider` against in-memory seed data | `src/providers/data-provider.ts`, `src/data/chat-history.ts` |
-| Access control | No action policy | Demonstrative ACL gate for delete action | Add `accessControlProvider` and expose read-first behavior | `src/providers/access-control.ts`, `src/pages/chat-history/chat-history-list-page.tsx` |
-| UI primitives | No component system | Local-source official shadcn CLI primitives | Generate button, badge, card, input, and table components under repo ownership | `src/components/ui/button.tsx`, `src/components/ui/badge.tsx`, `src/components/ui/card.tsx`, `src/components/ui/input.tsx`, `src/components/ui/table.tsx`, `components.json` |
-| CLI compatibility | No shadcn CLI path alignment | CLI writes to the intended component directory and generated imports resolve | Adjust alias targets for generation and add `src/*` path resolution for generated imports | `components.json`, `tsconfig.app.json`, `vite.config.ts` |
-| App shell | No navigation or layout | Sidebar-driven dashboard shell | Add local layout component with resource navigation and architecture summary | `src/components/layout/app-shell.tsx` |
-| Dashboard page | No landing experience | Architectural intro page with summary cards | Compose metrics and narrative cards from local data | `src/pages/dashboard/dashboard-page.tsx` |
-| Chat history page | No data screen | Refine-driven list with search, filters, sorting, and pagination | Build a resource page around `useTable` and local UI components | `src/pages/chat-history/chat-history-list-page.tsx` |
-| Developer onboarding | No docs | Clear run/build instructions and folder map | Add README with extension guidance | `README.md` |
+| App entry | Single small sample app | Route-based dual admin showcase | Replaced monolithic entry with lazy-loaded landing, shadcn suite, and AntD suite | `src/app.tsx` |
+| Domain model | Small `chat-history` sample | Full command-center mock domain | Added shared types, seed data, metrics, provider, ACL, and resource factory | `src/domain/admin/*` |
+| shadcn suite | Early sample foundation | Full seven-page product-style suite | Added custom shell, dashboard, data screens, dialogs, and settings | `src/shadcn-admin/*` |
+| AntD suite | Missing entirely | Full seven-page enterprise suite | Added official `@refinedev/antd` powered pages, shell, drawers, and settings forms | `src/antd-admin/*` |
+| Landing page | Missing | Comparison landing page | Added top-level route explaining both suites and their tradeoffs | `src/pages/home/landing-page.tsx` |
+| Build structure | Single heavy entry | Lazy-loaded routes plus vendor chunking | Added route lazy loading and manual vendor chunking in Vite | `src/app.tsx`, `vite.config.ts` |
+| Docs | Old single-suite README | Dual-suite docs | Rewrote README to describe routes, architecture, and extension points | `README.md` |
 
 ### 2.2 Flow Diagram
 
 ```mermaid
 flowchart TD
     A["Browser Route"] --> B["src/app.tsx"]
-    B --> C["Refine Provider Layer"]
-    C --> D["routerProvider"]
-    C --> E["QueryClientProvider"]
-    C --> F["dataProvider"]
-    C --> G["accessControlProvider"]
-    F --> H["chatHistorySeed + in-memory store"]
-    C --> I["useTable in chat-history page"]
-    I --> J["Local UI components"]
-    J --> K["Rendered dashboard shell and table"]
+    B --> C["Landing Page"]
+    B --> D["/shadcn/*"]
+    B --> E["/antd/*"]
+    D --> F["Refine + shadcn suite"]
+    E --> G["Refine + AntD suite"]
+    F --> H["Shared admin resources"]
+    G --> H
+    H --> I["createAdminDataProvider()"]
+    H --> J["createAdminAccessControlProvider()"]
+    I --> K["In-memory domain store"]
+    H --> L["Dashboard metrics + formatters"]
 ```
 
 ### 2.3 Low-Fidelity Prototype
 
 ```text
+/ (landing)
 +---------------------------------------------------------------+
-| Sidebar                                                      |
-|  - 概览                                                      |
-|  - 对话历史                                                  |
-|  - 分层说明卡                                                |
-+------------------------------+--------------------------------+
-| Dashboard / Resource Header  | Top summary / action area      |
-+------------------------------+--------------------------------+
-| Filter Bar: search | status tabs | sort button                |
+| Dual-suite intro + comparison cards                           |
 +---------------------------------------------------------------+
-| Table: user | message | channel | sentiment | status | owner |
+| Shared-domain explanation | architecture notes                |
 +---------------------------------------------------------------+
-| Footer: current page / total / prev / next                    |
-+---------------------------------------------------------------+
+
+/shadcn/*
++----------------------+----------------------------------------+
+| Dark custom sidebar   | Premium dashboard / tables / dialogs  |
+| grouped resources     | product-style cards and charts        |
++----------------------+----------------------------------------+
+
+/antd/*
++----------------------+----------------------------------------+
+| Enterprise sider      | Dense tables / drawers / forms        |
+| grouped resources     | conventional operations workflow      |
++----------------------+----------------------------------------+
 ```
 
-### 2.4 ER Diagram
+### 2.4 Domain Diagram
 
 ```mermaid
 erDiagram
-    CHAT_HISTORY {
+    CONVERSATION {
         string id
-        string user
-        string channel
+        string customerId
+        string company
         string status
-        string sentiment
-        string lastMessage
-        int messageCount
-        string owner
+        string priority
+        string queue
+        string assignee
         string updatedAt
     }
+    CUSTOMER {
+        string id
+        string company
+        string owner
+        string tier
+        string health
+        number mrr
+        string renewalDate
+    }
+    KNOWLEDGE {
+        string id
+        string title
+        string status
+        string locale
+        string linkedAutomation
+    }
+    AUTOMATION {
+        string id
+        string name
+        string status
+        number successRate
+        string linkedQueue
+    }
+    TEAM_MEMBER {
+        string id
+        string name
+        string status
+        string queue
+        number csat
+    }
+    CUSTOMER ||--o{ CONVERSATION : owns
+    KNOWLEDGE }o--|| AUTOMATION : links_to
+    TEAM_MEMBER }o--|| CONVERSATION : assigned_to
 ```
-
-### 2.8 Interactive Prototype Change Log
-
-No interactive prototype file changes in this PRD.
 
 ## 3. Global Definition of Done (DoD)
 
 - [x] Typecheck and build pass
-- [ ] Verify visually in browser
-- [x] Follows the scaffold’s coding conventions
-- [x] No known regressions within this new sample scope
+- [x] Two distinct admin suites exist in one repository
+- [x] Shared business domain powers both suites
+- [x] README reflects actual delivered architecture
+- [x] No known compile-time regressions remain
+- [ ] Browser-level manual QA performed in a live session
 
 ## 4. User Stories
 
-### US-001: Browse an example Refine resource
-**Description:** As a frontend architect, I want a minimal resource list built with Refine so that I can see how query logic and pagination are abstracted away from the UI layer.
+### US-001: Compare two admin UI strategies on one Refine backbone
+**Description:** As a frontend architect, I want to compare a custom-source shadcn suite and an enterprise Ant Design suite without changing the backend contract.
 
 **Acceptance Criteria:**
-- [x] The `chat-history` route loads from a Refine resource definition.
-- [x] Search, sorting, and pagination are driven by `useTable`.
-- [x] The list is rendered with local UI components instead of a prepackaged admin table.
+- [x] `/shadcn/*` and `/antd/*` both run from the same repo.
+- [x] Both use the same business resource model.
+- [x] The suites feel visually and structurally distinct.
 
-### US-002: Own the visual layer locally
-**Description:** As a product team, I want UI primitives checked into the repo so that visual changes are not blocked by third-party theme constraints.
-
-**Acceptance Criteria:**
-- [x] UI primitives live under `src/components/ui/` and are generated by the official shadcn CLI.
-- [x] Layout and table appearance can be changed in local source files.
-- [x] The sample avoids a monolithic external admin skin.
-
-### US-003: Demonstrate extension points
-**Description:** As an engineering team, I want clear provider boundaries so that I can later swap mock data for real APIs without rewriting pages.
+### US-002: Experience a complete middle-office, not a skeleton
+**Description:** As a product team, I want multiple real pages and dashboard views so the repo feels like a believable command center.
 
 **Acceptance Criteria:**
-- [x] Data access is isolated in `src/providers/data-provider.ts`.
-- [x] ACL is isolated in `src/providers/access-control.ts`.
-- [x] README describes how to evolve the scaffold.
+- [x] Each suite contains dashboard, conversations, customers, knowledge, automations, team, and settings pages.
+- [x] Data pages include filtering, sorting, pagination, and detail surfaces.
+- [x] The landing page explains what each suite is for.
+
+### US-003: Preserve Refine as the logic layer
+**Description:** As an engineering team, I want Refine to continue owning resources, table state, provider wiring, and ACL even when the visual stack changes.
+
+**Acceptance Criteria:**
+- [x] Shared resources are generated through one factory.
+- [x] Shared ACL rules affect both suites.
+- [x] Shared provider logic backs both suites.
 
 ## 5. Functional Requirements
 
 ### FR-1
-The project must boot as a Vite + React + TypeScript application with a working build script.
+The project must run as one Vite + React + TypeScript application.
 
 ### FR-2
-The app must register at least one business resource through Refine.
+The app must provide a landing page plus two suite namespaces: `/shadcn/*` and `/antd/*`.
 
 ### FR-3
-The `chat-history` resource must support list retrieval through a local `DataProvider`.
+Both suites must operate on the same modeled business domain.
 
 ### FR-4
-The resource list must support search, status filtering, updated-at sorting, and pagination.
+The domain must support filtering, sorting, and pagination through Refine.
 
 ### FR-5
-The app must include a dashboard route that explains the architecture split.
+The shadcn suite must use local-source official shadcn component files.
 
 ### FR-6
-The visual layer must be composed from local shadcn-style component files under `src/components/ui/`.
+The Ant Design suite must use official `antd` and `@refinedev/antd` integrations.
 
 ### FR-7
-The sample must include concise onboarding documentation for install and build steps.
+README must explain how to run and navigate the showcase.
 
 ## 6. Non-Goals
 
-- Integrating a real backend service
-- Adding authentication screens
-- Implementing create/edit/delete UI flows
-- Adding automated unit or E2E test suites
-- Producing a production-ready design system or full SaaS app
+- Connecting a real backend service
+- Implementing auth/login screens
+- Adding full create/edit/delete workflows for every resource
+- Adding automated unit, integration, or E2E test suites
+- Optimizing Ant Design vendor size beyond current chunk-level separation
 
 ## 7. Verification Evidence
 
-- `npx shadcn@latest add button input table card badge --yes --overwrite`
-- `npx shadcn@latest add button --yes --overwrite`
 - `npm run build`
 
 ### Actual Outcome
 
-- `npm run build` passed on 2026-03-26.
-- The scaffold builds to `dist/` with a dashboard page and a `chat-history` resource page.
-- Official shadcn components are generated into `src/components/ui/`, not a stray literal alias directory.
+- `npm run build` passed on 2026-03-27 after the dual-suite implementation was completed.
+- Landing page, shadcn suite, and Ant Design suite all build successfully from one repo.
+- Route-level lazy loading and manual vendor chunking were added so the landing page no longer downloads both suites eagerly.
+- The build still reports a large Ant Design vendor chunk warning; this is a packaging/performance follow-up, not a compile blocker.
 
 ## 8. Deviations & Follow-up
 
 ### Variances
 
-- Used a hand-written scaffold instead of `npm create refine-app@latest` so the architectural boundaries remain explicit in a small repo.
-- Kept the official shadcn generated source unchanged and solved its `src/lib/utils` imports at the project-config layer.
-- Kept verification at build level because the repository started without any test harness.
+- The project evolved from a single-suite shadcn example into a dual-suite showcase without creating a second app.
+- Verification stayed at build level because no browser automation harness exists in the repo.
+- Ant Design reset CSS was intentionally not kept global to avoid style bleed into the shadcn suite.
 
 ### Follow-up
 
-- Replace the mock provider with REST or GraphQL.
-- Add browser-level verification or Playwright coverage.
-- Expand resources beyond `chat-history`.
+- Add browser-level verification or Playwright coverage for both route namespaces.
+- Consider deeper chunking or page-level lazy loading inside the Ant Design suite if bundle size becomes a priority.
+- Swap the in-memory provider for a real REST, GraphQL, or BFF-backed provider.
